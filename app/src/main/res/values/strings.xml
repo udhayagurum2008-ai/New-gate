@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GATE ECE Prep</string>
+    <string name="brand_wordmark">GATE ECE &amp; Placement Prep</string>
+    <string name="loading_bank_title">Loading 20,000 Questions</string>
+    <string name="loading_bank_subtitle">Indexing ECE Core, Engineering Math, CS Placement, Quant &amp; Reasoning…</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_learning">Learn</string>
+    <string name="nav_formulas">Formulas</string>
+    <string name="nav_revision">Revision</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_insights">Insights</string>
+    <string name="action_start_practice">Start Practice</string>
+    <string name="action_resume_practice">Resume Practice</string>
+    <string name="action_mock_exam">Start Mock Exam</string>
+    <string name="cd_toggle_theme">Toggle dark or light theme</string>
+    <string name="cd_bookmark">Bookmark question</string>
+    <string name="cd_add_note">Edit personal note</string>
+    <string name="cd_add_list">Add to custom revision list</string>
+    <string name="cd_flag_question">Flag question for review</string>
+    <string name="cd_delete">Delete item</string>
+    <string name="cd_previous">Previous</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_search">Search</string>
+</resources>
