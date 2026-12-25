@@ -285,7 +285,7 @@ object GateEngine {
             val dm = domMap.getValue(q.domain)
             dm.total++
             val df = diffMap[q.diff]
-            df?.total = (df?.total ?: 0) + 1
+            df?.let { it.total++ }
 
             val tm = topicMap.getOrPut(q.topic) { MutTopic(q.topic, q.sec, q.domain) }
             tm.total++

@@ -6,7 +6,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -115,7 +119,7 @@ fun GateEceApp(vm: GateViewModel = viewModel()) {
             return@GateEceTheme
         }
 
-        val railItems = remember {
+        val allNavItems = remember {
             listOf(
                 NavItem(AppTab.DASHBOARD, "Dashboard", Icons.Default.Dashboard),
                 NavItem(AppTab.PRACTICE, "Practice", Icons.AutoMirrored.Filled.MenuBook),
@@ -127,78 +131,108 @@ fun GateEceApp(vm: GateViewModel = viewModel()) {
             )
         }
 
-        val bottomItems = remember {
-            listOf(
-                NavItem(AppTab.DASHBOARD, "Home", Icons.Default.Dashboard),
-                NavItem(AppTab.PRACTICE, "Practice", Icons.AutoMirrored.Filled.MenuBook),
-                NavItem(AppTab.LEARNING, "Learn", Icons.Default.Explore),
-                NavItem(AppTab.REVISION, "Revise", Icons.Default.Refresh),
-                NavItem(AppTab.ANALYTICS, "Stats", Icons.Default.BarChart)
-            )
-        }
-
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 600.dp
 
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets.safeDrawing,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            TopAppBar(
+                                title = {
+                                    Text(
+                                        text = stringResource(R.string.app_name),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                actions = {
+                                    IconButton(
+                                        onClick = { vm.toggleTheme() },
+                                        modifier = Modifier.testTag("theme_toggle_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                            contentDescription = stringResource(R.string.cd_toggle_theme),
+                                            tint = if (isDark) sem.warning else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    if (state.activeTab != AppTab.PRACTICE) {
+                                        Button(
+                                            onClick = { vm.startMode(PracticeMode.NORMAL) },
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                            modifier = Modifier
+                                                .padding(end = 8.dp)
+                                                .heightIn(min = 48.dp)
+                                                .testTag("header_start_practice_button")
+                                        ) {
+                                            Text(
+                                                text = "Practice",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                },
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                )
                             )
-                        },
-                        actions = {
-                            IconButton(
-                                onClick = { vm.toggleTheme() },
-                                modifier = Modifier.testTag("theme_toggle_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                    contentDescription = stringResource(R.string.cd_toggle_theme),
-                                    tint = if (isDark) sem.warning else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            if (state.activeTab != AppTab.PRACTICE) {
-                                TextButton(
-                                    onClick = { vm.startMode(PracticeMode.NORMAL) },
+
+                            // Compact scrollable top tab strip on phones with direct access to all 7 sections
+                            if (!useRail) {
+                                HorizontalDivider(color = sem.subtleBorder)
+                                Row(
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("header_start_practice_button")
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .testTag("top_nav_strip"),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Practice")
+                                    allNavItems.forEach { item ->
+                                        val selected = state.activeTab == item.tab
+                                        Surface(
+                                            onClick = { vm.navigateToTab(item.tab) },
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (selected) MaterialTheme.colorScheme.primary else sem.surfaceMuted,
+                                            border = if (selected) null else BorderStroke(1.dp, sem.subtleBorder),
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("nav_${item.tab.name.lowercase()}")
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = item.icon,
+                                                    contentDescription = null,
+                                                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = item.label,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
-                    )
-                },
-                bottomBar = {
-                    if (!useRail) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ) {
-                            bottomItems.forEach { item ->
-                                val selected = when (item.tab) {
-                                    AppTab.LEARNING -> state.activeTab == AppTab.LEARNING || state.activeTab == AppTab.FORMULAS
-                                    AppTab.ANALYTICS -> state.activeTab == AppTab.ANALYTICS || state.activeTab == AppTab.PLANNER
-                                    else -> state.activeTab == item.tab
-                                }
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { vm.navigateToTab(item.tab) },
-                                    icon = { Icon(item.icon, contentDescription = item.label) },
-                                    label = { Text(item.label, maxLines = 1) },
-                                    modifier = Modifier.testTag("nav_${item.tab.name.lowercase()}")
-                                )
-                            }
+                            HorizontalDivider(color = sem.subtleBorder)
                         }
                     }
                 }
@@ -212,56 +246,29 @@ fun GateEceApp(vm: GateViewModel = viewModel()) {
                         NavigationRail(
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
-                            railItems.forEach { item ->
+                            allNavItems.forEach { item ->
                                 NavigationRailItem(
                                     selected = state.activeTab == item.tab,
                                     onClick = { vm.navigateToTab(item.tab) },
                                     icon = { Icon(item.icon, contentDescription = item.label) },
-                                    label = { Text(item.label, maxLines = 1) }
+                                    label = { Text(item.label, maxLines = 1) },
+                                    modifier = Modifier.testTag("rail_${item.tab.name.lowercase()}")
                                 )
                             }
                         }
+                        VerticalDivider(color = sem.subtleBorder)
                     }
 
-                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        // Compact phone sub-tab toggles for Learn/Formulas and Analytics/Planner
-                        if (!useRail && (state.activeTab == AppTab.LEARNING || state.activeTab == AppTab.FORMULAS)) {
-                            PrimaryTabRow(selectedTabIndex = if (state.activeTab == AppTab.LEARNING) 0 else 1) {
-                                Tab(
-                                    selected = state.activeTab == AppTab.LEARNING,
-                                    onClick = { vm.navigateToTab(AppTab.LEARNING) },
-                                    text = { Text("Syllabus") },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                )
-                                Tab(
-                                    selected = state.activeTab == AppTab.FORMULAS,
-                                    onClick = { vm.navigateToTab(AppTab.FORMULAS) },
-                                    text = { Text("Formulas") },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                )
-                            }
-                        } else if (!useRail && (state.activeTab == AppTab.ANALYTICS || state.activeTab == AppTab.PLANNER)) {
-                            PrimaryTabRow(selectedTabIndex = if (state.activeTab == AppTab.ANALYTICS) 0 else 1) {
-                                Tab(
-                                    selected = state.activeTab == AppTab.ANALYTICS,
-                                    onClick = { vm.navigateToTab(AppTab.ANALYTICS) },
-                                    text = { Text("Analytics") },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                )
-                                Tab(
-                                    selected = state.activeTab == AppTab.PLANNER,
-                                    onClick = { vm.navigateToTab(AppTab.PLANNER) },
-                                    text = { Text("Planner & Data") },
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                )
-                            }
-                        }
-
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .widthIn(max = 960.dp)
-                                .align(Alignment.CenterHorizontally)
+                                .align(Alignment.TopCenter)
                         ) {
                             when (state.activeTab) {
                                 AppTab.DASHBOARD -> DashboardScreen(
